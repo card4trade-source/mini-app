@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .step {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: var(--tg-theme-text-color, #000000);
+        }
+
+        .header p {
+            color: var(--tg-theme-hint-color, #999999);
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--tg-theme-text-color, #000000);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--tg-theme-hint-color, #e0e0e0);
+            border-radius: 8px;
+            font-size: 16px;
+            background: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--tg-theme-button-color, #007aff);
+        }
+
+        .gender-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .gender-btn {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid var(--tg-theme-hint-color, #e0e0e0);
+            border-radius: 12px;
+            background: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .gender-btn:hover {
+            border-color: var(--tg-theme-button-color, #007aff);
+        }
+
+        .gender-btn.selected {
+            border-color: var(--tg-theme-button-color, #007aff);
+            background: var(--tg-theme-button-color, #007aff);
+            color: var(--tg-theme-button-text-color, #ffffff);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: var(--tg-theme-button-color, #007aff);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            color: var(--tg-theme-text-color, #000000);
+            margin-top: 10px;
+        }
+
+        .error {
+            color: #ff3b30;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .progress {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .progress-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--tg-theme-hint-color, #e0e0e0);
+            margin: 0 4px;
+            transition: background 0.3s ease;
+        }
+
+        .progress-dot.active {
+            background: var(--tg-theme-button-color, #007aff);
+        }
+
+        .landing-page {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .landing-page h1 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: var(--tg-theme-text-color, #000000);
+        }
+
+        .landing-page p {
+            color: var(--tg-theme-hint-color, #999999);
+            margin-bottom: 40px;
+            line-height: 1.5;
+        }
+
+        .data-card {
+            background: var(--tg-theme-secondary-bg-color, #f8f9fa);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--tg-theme-hint-color, #e0e0e0);
+        }
+
+        .data-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .data-label {
+            font-weight: 500;
+            color: var(--tg-theme-text-color, #000000);
+        }
+
+        .data-value {
+            color: var(--tg-theme-hint-color, #666666);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Прогресс регистрации -->
+        <div class="progress">
+            <div class="progress-dot" id="progress-1"></div>
+            <div class="progress-dot" id="progress-2"></div>
+            <div class="progress-dot" id="progress-3"></div>
+            <div class="progress-dot" id="progress-4"></div>
+            <div class="progress-dot" id="progress-5"></div>
+        </div>
+
+        <!-- Шаг 1: Имя -->
+        <div class="step active" id="step-1">
+            <div class="header">
+                <h1>Регистрация</h1>
+                <p>Как тебя зовут?</p>
+            </div>
+            <div class="form-group">
+                <label for="name">Имя в именительном падеже (кириллица)</label>
+                <input type="text" id="name" placeholder="Например: Александр">
+                <div class="error" id="name-error"></div>
+            </div>
+            <button class="btn" onclick="nextStep()">Далее</button>
+        </div>
+
+        <!-- Шаг 2: Пол -->
+        <div class="step" id="step-2">
+            <div class="header">
+                <h1>Регистрация</h1>
+                <p>Укажи свой пол</p>
+            </div>
+            <div class="gender-buttons">
+                <button class="gender-btn" onclick="selectGender('мужской')">Мужской</button>
+                <button class="gender-btn" onclick="selectGender('женский')">Женский</button>
+            </div>
+            <button class="btn" onclick="nextStep()">Далее</button>
+        </div>
+
+        <!-- Шаг 3: Дата рождения -->
+        <div class="step" id="step-3">
+            <div class="header">
+                <h1>Регистрация</h1>
+                <p>Когда ты родился?</p>
+            </div>
+            <div class="form-group">
+                <label for="birthDate">Дата рождения</label>
+                <input type="text" id="birthDate" placeholder="ДД.ММ.ГГГГ" maxlength="10">
+                <div class="error" id="birthDate-error"></div>
+            </div>
+            <button class="btn" onclick="nextStep()">Далее</button>
+        </div>
+
+        <!-- Шаг 4: Вуз -->
+        <div class="step" id="step-4">
+            <div class="header">
+                <h1>Регистрация</h1>
+                <p>Твой вуз</p>
+            </div>
+            <div class="form-group">
+                <label for="university">Аббревиатура основного вуза</label>
+                <input type="text" id="university" placeholder="Например: ВШЭ">
+                <div class="error" id="university-error"></div>
+            </div>
+            <button class="btn" onclick="nextStep()">Далее</button>
+        </div>
+
+        <!-- Шаг 5: Город -->
+        <div class="step" id="step-5">
+            <div class="header">
+                <h1>Регистрация</h1>
+                <p>Твой родной город</p>
+            </div>
+            <div class="form-group">
+                <label for="hometown">Родной город</label>
+                <input type="text" id="hometown" placeholder="Например: Ярославль">
+                <div class="error" id="hometown-error"></div>
+            </div>
+            <button class="btn" onclick="completeRegistration()">Завершить регистрацию</button>
+        </div>
+
+        <!-- Landing Page -->
+        <div class="step" id="landing-page">
+            <div class="landing-page">
+                <h1>Добро пожаловать! 🎉</h1>
+                <p>Регистрация успешно завершена. Теперь ты можешь пользоваться всеми возможностями приложения.</p>
+                <button class="btn" onclick="showMyData()">Мои данные</button>
+            </div>
+        </div>
+
+        <!-- Мои данные -->
+        <div class="step" id="my-data">
+            <div class="header">
+                <h1>Мои данные</h1>
+                <p>Информация из твоего профиля</p>
+            </div>
+            <div class="data-card" id="user-data-card">
+                <!-- Данные будут заполнены JavaScript -->
+            </div>
+            <button class="btn btn-secondary" onclick="backToLanding()">Назад</button>
+        </div>
+    </div>
+
+    <script>
+        // Telegram WebApp API
+        const tg = window.Telegram.WebApp;
+        
+        // Инициализация Telegram WebApp
+        tg.ready();
+        tg.expand();
+
+        // Состояние приложения
+        let currentStep = 1;
+        let userData = {};
+
+        // Инициализация приложения
+        function initApp() {
+            // Проверяем, есть ли уже данные пользователя
+            const savedData = localStorage.getItem('userData');
+            if (savedData) {
+                userData = JSON.parse(savedData);
+                showLandingPage();
+            } else {
+                showStep(1);
+            }
+        }
+
+        // Показать определенный шаг
+        function showStep(step) {
+            // Скрыть все шаги
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            
+            // Показать нужный шаг
+            document.getElementById(`step-${step}`).classList.add('active');
+            
+            // Обновить прогресс
+            updateProgress(step);
+            
+            currentStep = step;
+        }
+
+        // Обновить прогресс
+        function updateProgress(step) {
+            document.querySelectorAll('.progress-dot').forEach((dot, index) => {
+                if (index < step) {
+                    dot.classList.add('active');
+                } else {
+                    dot.classList.remove('active');
+                }
+            });
+        }
+
+        // Следующий шаг
+        function nextStep() {
+            if (validateCurrentStep()) {
+                if (currentStep < 5) {
+                    showStep(currentStep + 1);
+                }
+            }
+        }
+
+        // Валидация текущего шага
+        function validateCurrentStep() {
+            switch (currentStep) {
+                case 1:
+                    return validateName();
+                case 2:
+                    return validateGender();
+                case 3:
+                    return validateBirthDate();
+                case 4:
+                    return validateUniversity();
+                case 5:
+                    return validateHometown();
+                default:
+                    return true;
+            }
+        }
+
+        // Валидация имени
+        function validateName() {
+            const name = document.getElementById('name').value.trim();
+            const error = document.getElementById('name-error');
+            
+            if (!name) {
+                error.textContent = 'Пожалуйста, введите имя';
+                return false;
+            }
+            
+            if (!/^[а-яё\s]+$/i.test(name)) {
+                error.textContent = 'Имя должно содержать только кириллицу';
+                return false;
+            }
+            
+            userData.name = name;
+            error.textContent = '';
+            return true;
+        }
+
+        // Валидация пола
+        function validateGender() {
+            const selectedGender = document.querySelector('.gender-btn.selected');
+            const error = document.querySelector('#step-2 .error');
+            
+            if (!selectedGender) {
+                if (!error) {
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'error';
+                    errorDiv.id = 'gender-error';
+                    errorDiv.textContent = 'Пожалуйста, выберите пол';
+                    document.querySelector('#step-2 .gender-buttons').after(errorDiv);
+                }
+                return false;
+            }
+            
+            userData.gender = selectedGender.textContent.toLowerCase();
+            if (error) error.remove();
+            return true;
+        }
+
+        // Валидация даты рождения
+        function validateBirthDate() {
+            const birthDate = document.getElementById('birthDate').value.trim();
+            const error = document.getElementById('birthDate-error');
+            
+            if (!birthDate) {
+                error.textContent = 'Пожалуйста, введите дату рождения';
+                return false;
+            }
+            
+            if (!/^\d{2}\.\d{2}\.\d{4}$/.test(birthDate)) {
+                error.textContent = 'Формат: ДД.ММ.ГГГГ';
+                return false;
+            }
+            
+            // Проверка возраста (17-26 лет)
+            const age = calculateAge(birthDate);
+            if (age < 17 || age > 26) {
+                error.textContent = 'Возраст должен быть от 17 до 26 лет';
+                return false;
+            }
+            
+            userData.birthDate = birthDate;
+            error.textContent = '';
+            return true;
+        }
+
+        // Валидация вуза
+        function validateUniversity() {
+            const university = document.getElementById('university').value.trim();
+            const error = document.getElementById('university-error');
+            
+            if (!university) {
+                error.textContent = 'Пожалуйста, введите аббревиатуру вуза';
+                return false;
+            }
+            
+            userData.university = university;
+            error.textContent = '';
+            return true;
+        }
+
+        // Валидация города
+        function validateHometown() {
+            const hometown = document.getElementById('hometown').value.trim();
+            const error = document.getElementById('hometown-error');
+            
+            if (!hometown) {
+                error.textContent = 'Пожалуйста, введите родной город';
+                return false;
+            }
+            
+            if (!/^[а-яё\-\s]+$/i.test(hometown)) {
+                error.textContent = 'Город должен содержать только кириллицу';
+                return false;
+            }
+            
+            userData.hometown = hometown;
+            error.textContent = '';
+            return true;
+        }
+
+        // Выбор пола
+        function selectGender(gender) {
+            document.querySelectorAll('.gender-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            event.target.classList.add('selected');
+        }
+
+        // Вычисление возраста
+        function calculateAge(birthDate) {
+            const [day, month, year] = birthDate.split('.').map(Number);
+            const birth = new Date(year, month - 1, day);
+            const today = new Date();
+            let age = today.getFullYear() - birth.getFullYear();
+            const monthDiff = today.getMonth() - birth.getMonth();
+            
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+                age--;
+            }
+            
+            return age;
+        }
+
+        // Завершение регистрации
+        function completeRegistration() {
+            if (validateCurrentStep()) {
+                // Сохраняем данные
+                userData.registrationDate = new Date().toISOString();
+                localStorage.setItem('userData', JSON.stringify(userData));
+                
+                // Отправляем данные в Telegram
+                if (tg.sendData) {
+                    tg.sendData(JSON.stringify(userData));
+                }
+                
+                showLandingPage();
+            }
+        }
+
+        // Показать landing page
+        function showLandingPage() {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('landing-page').classList.add('active');
+        }
+
+        // Показать мои данные
+        function showMyData() {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('my-data').classList.add('active');
+            
+            // Заполняем карточку данными
+            const card = document.getElementById('user-data-card');
+            const age = calculateAge(userData.birthDate);
+            
+            card.innerHTML = `
+                <div class="data-item">
+                    <span class="data-label">Имя:</span>
+                    <span class="data-value">${userData.name}</span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Пол:</span>
+                    <span class="data-value">${userData.gender}</span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Дата рождения:</span>
+                    <span class="data-value">${userData.birthDate}</span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Возраст:</span>
+                    <span class="data-value">${age} лет</span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Вуз:</span>
+                    <span class="data-value">${userData.university}</span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Родной город:</span>
+                    <span class="data-value">${userData.hometown}</span>
+                </div>
+            `;
+        }
+
+        // Назад к landing page
+        function backToLanding() {
+            showLandingPage();
+        }
+
+        // Форматирование даты ввода
+        document.getElementById('birthDate').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length >= 2) {
+                value = value.substring(0, 2) + '.' + value.substring(2);
+            }
+            if (value.length >= 5) {
+                value = value.substring(0, 5) + '.' + value.substring(5, 9);
+            }
+            e.target.value = value;
+        });
+
+        // Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
